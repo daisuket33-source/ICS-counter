@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>吸入薬 使用終了日確認</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
+      background: #ffffff;
+      color: #222;
+      margin: 0;
+      padding: 16px;
+    }
+    .container {
+      max-width: 480px;
+      margin: 0 auto;
+    }
+    h1 {
+      font-size: 1.4rem;
+      margin-bottom: 8px;
+    }
+    .subtitle {
+      font-size: 0.9rem;
+      color: #555;
+      margin-bottom: 20px;
+    }
+    .section {
+      margin-bottom: 24px;
+    }
+    label {
+      display: block;
+      font-size: 1rem;
+      margin-bottom: 8px;
+    }
+    input[type="date"] {
+      font-size: 1rem;
+      padding: 8px;
+      width: 100%;
+      box-sizing: border-box;
+    }
+    .radio-group label {
+      font-size: 1rem;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .result {
+      background: #eaf4ff;
+      border-radius: 8px;
+      padding: 16px;
+      font-size: 1.05rem;
+    }
+    .result strong {
+      font-size: 1.2rem;
+    }
+    .subresult {
+      margin-top: 8px;
+      font-size: 0.9rem;
+      color: #333;
+    }
+    .notice {
+      font-size: 0.8rem;
+      color: #444;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      padding: 12px;
+      background: #fafafa;
+    }
+    .clinic {
+      margin-top: 20px;
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🫁 吸入薬の使用終了日を確認できます</h1>
+    <div class="subtitle">（キュバール 100噴霧 用）<br />城北病院 提供</div>
+
+    <div class="section">
+      この吸入器には、残り回数の表示がありません。<br />
+      吸入を始めた日と回数を入力すると、<br />
+      使い切る目安の日を計算します。
+    </div>
+
+    <div class="section">
+      <label for="startDate">① 吸入を始めた日</label>
+      <input type="date" id="startDate" />
+    </div>
+
+    <div class="section radio-group">
+      <label>② 1日に何回吸入していますか？</label>
+      <label><input type="radio" name="timesPerDay" value="1" checked /> 1日1回</label>
+      <label><input type="radio" name="timesPerDay" value="2" /> 1日2回</label>
+    </div>
+
+    <div class="section result" id="resultArea">
+      日付と回数を入力してください。
+    </div>
+
+    <div class="section notice">
+      【ご注意】<br />
+      ・吸入を忘れた日がある場合、実際の残量とはずれることがあります<br />
+      ・噴霧が弱くなったら、新しい吸入器に切り替えてください<br />
+      ・自己判断で使い続けず、症状がある場合は受診してください
+    </div>
+
+    <div class="clinic">
+      ご不安な点があれば、城北病院までご相談ください。<br />
+      📞 076-251-6111
+    </div>
+  </div>
+
+  <script>
+    const TOTAL_PUFFS = 100;
+
+    const startDateInput = document.getElementById('startDate');
+    const radios = document.getElementsByName('timesPerDay');
+    const resultArea = document.getElementById('resultArea');
+
+    function calculate() {
+      const startDateValue = startDateInput.value;
+      if (!startDateValue) {
+        resultArea.textContent = '日付と回数を入力してください。';
+        return;
+      }
+
+      const timesPerDay = Array.from(radios).find(r => r.checked).value;
+      const dailyPuffs = Number(timesPerDay); // 1回1噴霧を前提
+      const usableDays = Math.floor(TOTAL_PUFFS / dailyPuffs);
+
+      const startDate = new Date(startDateValue);
+      const endDate = new Date(startDate);
+      endDate.setDate(startDate.getDate() + usableDays - 1);
+
+      const today = new Date();
+      today.setHours(0,0,0,0);
+      const elapsedDays = Math.floor((today - startDate) / (1000 * 60 * 60 * 24)) + 1;
+      const remainingDays = usableDays - elapsedDays;
+
+      const endDateText = `${endDate.getFullYear()}年${endDate.getMonth() + 1}月${endDate.getDate()}日`;
+
+      let subText = '';
+      if (elapsedDays >= 1) {
+        subText = `・今日は使用${elapsedDays}日目<br />・残り約${remainingDays > 0 ? remainingDays : 0}日分です`;
+      }
+
+      resultArea.innerHTML = `
+        🟦 計算結果<br />
+        この吸入器は、<br />
+        <strong>${endDateText}</strong> ごろに<br />
+        使い切る目安です<br />
+        <div class="subresult">（1日${timesPerDay}回使用した場合）<br />${subText}</div>
+      `;
+    }
+
+    startDateInput.addEventListener('change', calculate);
+    radios.forEach(r => r.addEventListener('change', calculate));
+
+    // 初期値：今日
+    const todayStr = new Date().toISOString().split('T')[0];
+    startDateInput.value = todayStr;
+    calculate();
+  </script>
+</body>
+</html>
